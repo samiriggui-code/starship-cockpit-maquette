@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starship Cockpit — Tableau de bord LCARS</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="lcars-header">
+    <div class="lcars-pill lcars-amber">USS PROXIMA</div>
+    <div class="lcars-title">TABLEAU DE BORD — CONTRÔLE MISSION</div>
+    <div class="lcars-pill lcars-cyan" id="mission-clock">T+00:00:00</div>
+  </header>
+
+  <main class="cockpit-grid">
+    <section class="panel panel-nav" aria-label="Navigation">
+      <h2 class="panel-label lcars-cyan">◀ NAVIGATION</h2>
+      <div class="orbit-container">
+        <canvas id="orbit-map" width="320" height="240"></canvas>
+      </div>
+      <dl class="nav-indicators">
+        <div><dt>Position X</dt><dd id="nav-x">0.00 UA</dd></div>
+        <div><dt>Position Y</dt><dd id="nav-y">0.00 UA</dd></div>
+        <div><dt>Vitesse</dt><dd id="nav-speed">0.0 km/s</dd></div>
+        <div><dt>Carburant</dt><dd id="nav-fuel">100%</dd></div>
+        <div><dt>ΔV restant</dt><dd id="nav-dv">12.4 km/s</dd></div>
+      </dl>
+      <div class="btn-row">
+        <button type="button" class="lcars-btn" id="btn-plan-transfer">Planifier transfert Terre-Mars</button>
+        <button type="button" class="lcars-btn lcars-btn-secondary" id="btn-correct-traj">Corriger trajectoire</button>
+        <button type="button" class="lcars-btn lcars-btn-danger" id="btn-cancel-maneuver">Annuler manœuvre</button>
+      </div>
+      <div class="world-model-box">
+        <h3 class="sub-label">Modèle du monde — prédiction</h3>
+        <p><span class="tag tag-world">WORLD MODEL</span> État prédit t+1h : <strong id="wm-state">—</strong></p>
+        <p>Confiance : <strong id="wm-confidence">—</strong>% · ΔV proposé : <strong id="wm-dv">—</strong> m/s</p>
+      </div>
+    </section>
+
+    <section class="panel panel-dialogue" aria-label="Dialogue IA">
+      <h2 class="panel-label lcars-amber">◆ DIALOGUE SYSTÈME</h2>
+      <div class="quick-actions">
+        <button type="button" class="lcars-chip" data-cmd="État du vaisseau">État du vaisseau</button>
+        <button type="button" class="lcars-chip" data-cmd="Diagnostic système">Diagnostic système</button>
+        <button type="button" class="lcars-chip" data-cmd="Planifier manœuvre">Planifier manœuvre</button>
+        <button type="button" class="lcars-chip" data-cmd="Signaler anomalie">Signaler anomalie</button>
+      </div>
+      <div class="terminal" id="chat-log" role="log" aria-live="polite"></div>
+      <div class="chat-input-row">
+        <input type="text" id="chat-input" class="terminal-input" placeholder="Entrer une commande…" autocomplete="off" />
+        <button type="button" class="lcars-btn" id="btn-send">Envoyer</button>
+        <button type="button" class="lcars-btn lcars-mic" id="btn-mic" aria-pressed="false">🎙 Parler à l'IA</button>
+      </div>
+      <p class="mic-status" id="mic-status" hidden></p>
+    </section>
+
+    <section class="panel panel-survival" aria-label="Survie">
+      <h2 class="panel-label lcars-cyan">SURVIE ▶</h2>
+      <div class="gauges">
+        <div class="gauge" data-key="o2"><label>O₂</label><div class="gauge-bar"><span id="gauge-o2"></span></div><span id="val-o2">21.0%</span></div>
+        <div class="gauge" data-key="co2"><label>CO₂</label><div class="gauge-bar"><span id="gauge-co2"></span></div><span id="val-co2">0.04%</span></div>
+        <div class="gauge" data-key="temp"><label>Temp. cabine</label><div class="gauge-bar"><span id="gauge-temp"></span></div><span id="val-temp">22°C</span></div>
+        <div class="gauge" data-key="water"><label>Eau</label><div class="gauge-bar"><span id="gauge-water"></span></div><span id="val-water">98%</span></div>
+        <div class="gauge" data-key="energy"><label>Énergie</label><div class="gauge-bar"><span id="gauge-energy"></span></div><span id="val-energy">94%</span></div>
+      </div>
+      <table class="subsystem-table">
+        <thead><tr><th>Sous-système</th><th>État</th></tr></thead>
+        <tbody id="subsystem-body"></tbody>
+      </table>
+      <button type="button" class="lcars-btn lcars-btn-danger" id="btn-fault">Simuler panne</button>
+      <div class="twin-box">
+        <h3 class="sub-label">Jumeau numérique — prévision 6 h</h3>
+        <ul id="twin-predictions" class="twin-list"></ul>
+      </div>
+    </section>
+
+    <section class="panel panel-log" aria-label="Journal">
+      <h2 class="panel-label lcars-amber">JOURNAL ÉVÉNEMENTS</h2>
+      <div class="event-log" id="event-log"></div>
+    </section>
+  </main>
+
+  <footer class="lcars-footer">
+    <span>Mode démo : anomalie automatique à T+30 s</span>
+    <span id="demo-badge" class="lcars-pill lcars-amber">DÉMO ACTIVE</span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

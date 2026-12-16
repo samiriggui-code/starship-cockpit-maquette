@@ -1,0 +1,426 @@
+/* LCARS / Star Trek cockpit — thème sombre, accents cyan et ambre */
+
+:root {
+  --bg-deep: #0a0c14;
+  --bg-panel: #12182a;
+  --bg-panel-edge: #1e2844;
+  --cyan: #5ec8e8;
+  --cyan-dim: #2a7a94;
+  --amber: #f4a83a;
+  --amber-dim: #a86a18;
+  --red: #e84a4a;
+  --green: #4ae88a;
+  --text: #c8d4e8;
+  --mono: "Consolas", "Monaco", "Courier New", monospace;
+  --sans: "Segoe UI", system-ui, sans-serif;
+  --radius-pill: 999px;
+  --radius-panel: 0 24px 24px 0;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg-deep);
+  background-image: radial-gradient(ellipse at 20% 0%, #152040 0%, transparent 50%);
+}
+
+.lcars-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 3px solid var(--amber);
+}
+
+.lcars-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-size: clamp(0.75rem, 2vw, 1rem);
+  color: var(--cyan);
+}
+
+.lcars-pill {
+  padding: 8px 20px;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+}
+
+.lcars-amber {
+  background: var(--amber);
+  color: #1a1008;
+}
+
+.lcars-cyan {
+  background: var(--cyan);
+  color: #081018;
+}
+
+.cockpit-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(280px, 1.2fr) minmax(260px, 1fr);
+  grid-template-rows: 1fr auto;
+  grid-template-areas:
+    "nav dialogue survival"
+    "log log log";
+  gap: 12px;
+  padding: 12px 16px 8px;
+  min-height: calc(100vh - 120px);
+}
+
+.panel-nav { grid-area: nav; }
+.panel-dialogue { grid-area: dialogue; }
+.panel-survival { grid-area: survival; }
+.panel-log { grid-area: log; max-height: 180px; }
+
+.panel {
+  background: var(--bg-panel);
+  border-left: 6px solid var(--cyan-dim);
+  border-radius: var(--radius-panel);
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.panel-dialogue {
+  border-left-color: var(--amber-dim);
+}
+
+.panel-log {
+  border-left-color: var(--amber);
+}
+
+.panel-label {
+  margin: 0;
+  font-size: 0.9rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.sub-label {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--cyan);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.orbit-container {
+  background: #060810;
+  border: 1px solid var(--cyan-dim);
+  border-radius: 8px;
+  display: flex;
+  justify-content: center;
+  padding: 4px;
+}
+
+.orbit-container canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+.nav-indicators {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.nav-indicators dt {
+  font-size: 0.7rem;
+  color: var(--cyan-dim);
+  text-transform: uppercase;
+}
+
+.nav-indicators dd {
+  margin: 0;
+  font-family: var(--mono);
+  color: var(--cyan);
+}
+
+.btn-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lcars-btn {
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 10px 16px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--cyan);
+  color: #081018;
+  font-size: 0.8rem;
+  transition: filter 0.15s;
+}
+
+.lcars-btn:hover {
+  filter: brightness(1.1);
+}
+
+.lcars-btn-secondary {
+  background: var(--bg-panel-edge);
+  color: var(--cyan);
+  border: 1px solid var(--cyan-dim);
+}
+
+.lcars-btn-danger {
+  background: var(--red);
+  color: #fff;
+}
+
+.lcars-mic.listening {
+  background: var(--amber);
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.7; }
+}
+
+.world-model-box,
+.twin-box {
+  background: #0c1018;
+  border: 1px dashed var(--cyan-dim);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.tag-world {
+  background: #1a3050;
+  color: var(--cyan);
+  border: 1px solid var(--cyan);
+}
+
+.tag-llm {
+  background: #302818;
+  color: var(--amber);
+  border: 1px solid var(--amber);
+}
+
+.tag-controller {
+  background: #281830;
+  color: #c8a0e8;
+  border: 1px solid #9060c0;
+}
+
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lcars-chip {
+  border: 1px solid var(--amber-dim);
+  background: transparent;
+  color: var(--amber);
+  border-radius: var(--radius-pill);
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.lcars-chip:hover {
+  background: var(--amber-dim);
+  color: #fff;
+}
+
+.terminal {
+  flex: 1;
+  min-height: 200px;
+  max-height: 320px;
+  overflow-y: auto;
+  background: #050608;
+  border: 1px solid #333;
+  border-radius: 4px;
+  padding: 10px;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.terminal .line {
+  margin-bottom: 8px;
+}
+
+.terminal .line.user {
+  color: var(--amber);
+}
+
+.terminal .line.system {
+  color: var(--text);
+}
+
+.chat-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.terminal-input {
+  flex: 1;
+  min-width: 140px;
+  background: #0a0c10;
+  border: 1px solid var(--cyan-dim);
+  color: var(--cyan);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-family: var(--mono);
+}
+
+.mic-status {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--amber);
+}
+
+.gauges {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gauge {
+  display: grid;
+  grid-template-columns: 90px 1fr 52px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.gauge label {
+  color: var(--cyan-dim);
+}
+
+.gauge-bar {
+  height: 10px;
+  background: #1a2030;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.gauge-bar span {
+  display: block;
+  height: 100%;
+  width: 50%;
+  background: linear-gradient(90deg, var(--cyan-dim), var(--cyan));
+  border-radius: var(--radius-pill);
+  transition: width 0.3s, background 0.3s;
+}
+
+.gauge.critical .gauge-bar span {
+  background: linear-gradient(90deg, #802020, var(--red));
+}
+
+.gauge.degraded .gauge-bar span {
+  background: linear-gradient(90deg, var(--amber-dim), var(--amber));
+}
+
+.subsystem-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.subsystem-table th {
+  text-align: left;
+  color: var(--cyan-dim);
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--bg-panel-edge);
+}
+
+.subsystem-table td {
+  padding: 4px 6px;
+}
+
+.status-nominal { color: var(--green); }
+.status-degraded { color: var(--amber); }
+.status-critical { color: var(--red); font-weight: 700; }
+
+.twin-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 0.8rem;
+  font-family: var(--mono);
+}
+
+.event-log {
+  flex: 1;
+  overflow-y: auto;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  max-height: 120px;
+}
+
+.event-line {
+  padding: 3px 0;
+  border-bottom: 1px solid #1a2030;
+}
+
+.event-line.alert-red {
+  color: var(--red);
+}
+
+.event-line.alert-amber {
+  color: var(--amber);
+}
+
+.event-line .ts {
+  color: var(--cyan-dim);
+  margin-right: 8px;
+}
+
+.lcars-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px 16px;
+  font-size: 0.75rem;
+  color: var(--cyan-dim);
+}
+
+@media (max-width: 960px) {
+  .cockpit-grid {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "nav"
+      "dialogue"
+      "survival"
+      "log";
+    min-height: auto;
+  }
+
+  .panel-log {
+    max-height: 140px;
+  }
+}
