@@ -1,6 +1,6 @@
 /**
  * Cockpit Starship — logique de simulation (vanilla JS).
- * Modèle simplifié pour démo LCARS : navigation, survie, dialogue IA simulé.
+ * Modèle simplifié pour démo cockpit HUD : navigation, survie, dialogue IA simulé.
  */
 
 // ——— État global ———
@@ -50,6 +50,10 @@ const FAULT_TYPES = ["fuite O2", "panne propulseur", "surchauffe"];
 
 const MIC_TRANSCRIPT =
   "Ordinateur, quel est l'état de nos réserves d'oxygène et la trajectoire vers Mars ?";
+
+/** Positions récentes du vaisseau pour la traînée lumineuse sur la carte */
+const orbitTrail = [];
+const ORBIT_TRAIL_MAX = 28;
 
 // ——— Utilitaires ———
 
@@ -297,10 +301,19 @@ function addEvent(message, level = "info") {
   if (!log) return;
   const line = document.createElement("div");
   line.className = "event-line";
-  if (level === "red") line.classList.add("alert-red");
-  if (level === "amber") line.classList.add("alert-amber");
+  let severity = "INFO";
+  let severityClass = "severity-info";
+  if (level === "red") {
+    line.classList.add("alert-red");
+    severity = "CRITIQUE";
+    severityClass = "severity-red";
+  } else if (level === "amber") {
+    line.classList.add("alert-amber");
+    severity = "ALERTE";
+    severityClass = "severity-amber";
+  }
   const ts = new Date().toLocaleTimeString("fr-FR", { hour12: false });
-  line.innerHTML = `<span class="ts">${ts}</span>${message}`;
+  line.innerHTML = `<span class="ts">${ts}</span><span class="severity-chip ${severityClass}">${severity}</span><span class="event-msg">${message}</span>`;
   log.prepend(line);
   while (log.children.length > 80) log.removeChild(log.lastChild);
 }
@@ -309,7 +322,17 @@ function appendChat(speaker, message, kind) {
   const chat = document.getElementById("chat-log");
   if (!chat) return;
   const line = document.createElement("div");
-  line.className = `line ${kind === "user" ? "user" : "system"}`;
+  const bubbleClass =
+    kind === "user"
+      ? "user bubble-user"
+      : kind === "llm"
+        ? "system bubble-llm"
+        : kind === "controller"
+          ? "system bubble-controller"
+          : kind === "world"
+            ? "system bubble-world"
+            : "system";
+  line.className = `line ${bubbleClass}`;
   let tagHtml = "";
   if (kind === "world") tagHtml = '<span class="tag tag-world">WORLD MODEL</span>';
   if (kind === "llm") tagHtml = '<span class="tag tag-llm">LLM</span>';
@@ -365,6 +388,7 @@ function setGauge(key, value, min, max, unit, decimals) {
   if (val) val.textContent = `${value.toFixed(decimals)}${unit}`;
 
   if (wrap) {
+    wrap.style.setProperty("--gauge-pct", String(Math.max(0, Math.min(100, pct))));
     wrap.classList.remove("critical", "degraded");
     const range = NOMINAL[key];
     if (range && (value < range.min || value > range.max)) {
@@ -384,7 +408,7 @@ function renderSubsystems() {
           : s.status === "DÉGRADÉ"
             ? "status-degraded"
             : "status-critical";
-      return `<tr><td>${s.name}</td><td class="${cls}">${s.status}</td></tr>`;
+      return `<tr><td>${s.name}</td><td><span class="status-pill ${cls}">${s.status}</span></td></tr>`;
     })
     .join("");
 }
@@ -401,68 +425,147 @@ function renderTwinPredictions() {
     .join("");
 }
 
-/** Dessine la carte orbitale 2D et la position du vaisseau */
+/** Fond spatial dégradé + étoiles procédurales (stable par frame) */
+function drawSpaceBackground(ctx, w, h) {
+  const grad = ctx.createRadialGradient(w * 0.5, h * 0.45, 0, w * 0.5, h * 0.5, w * 0.7);
+  grad.addColorStop(0, "#0c1830");
+  grad.addColorStop(0.45, "#060a14");
+  grad.addColorStop(1, "#020408");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+  for (let i = 0; i < 90; i++) {
+    const sx = Math.sin(i * 12.9898) * 43758.5453;
+    const sy = Math.sin(i * 78.233 + 1.2) * 43758.5453;
+    const px = ((sx - Math.floor(sx)) * w) | 0;
+    const py = ((sy - Math.floor(sy)) * h) | 0;
+    const r = i % 7 === 0 ? 1.2 : 0.6;
+    ctx.globalAlpha = 0.25 + (i % 5) * 0.12;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Dessine la carte orbitale 2D, traînée lumineuse et icône vaisseau */
 function drawOrbitMap() {
   const canvas = document.getElementById("orbit-map");
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
+  if (!ctx) return;
   const w = canvas.width;
   const h = canvas.height;
-  const cx = w * 0.28;
-  const cy = h * 0.5;
-  const scale = 42;
+  const cx = w * 0.26;
+  const cy = h * 0.52;
+  const scale = 46;
 
-  ctx.fillStyle = "#060810";
-  ctx.fillRect(0, 0, w, h);
+  drawSpaceBackground(ctx, w, h);
 
-  // Terre au centre
+  const marsX = cx + scale * 1.58;
+  const marsY = cy - scale * 0.18;
+  const transferCx = (cx + marsX) / 2;
+  const transferCy = cy - 6;
+  const transferRx = (marsX - cx) / 2;
+  const transferRy = scale * 0.52;
+
+  // Orbite Terre
   ctx.beginPath();
-  ctx.arc(cx, cy, 14, 0, Math.PI * 2);
-  ctx.fillStyle = "#3a7ad9";
-  ctx.fill();
-  ctx.strokeStyle = "#5ec8e8";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = "#5ec8e8";
-  ctx.font = "10px sans-serif";
-  ctx.fillText("TERRE", cx - 18, cy + 28);
-
-  // Orbite Terre (cercle)
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, scale, scale * 0.95, 0, 0, Math.PI * 2);
-  ctx.strokeStyle = "#2a4050";
+  ctx.ellipse(cx, cy, scale, scale * 0.94, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(61, 214, 255, 0.12)";
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  // Mars (cible)
-  const marsX = cx + scale * 1.55;
-  const marsY = cy - scale * 0.2;
+  // Transfert Hohmann avec lueur
+  ctx.save();
+  ctx.shadowColor = "rgba(255, 179, 64, 0.45)";
+  ctx.shadowBlur = 8;
   ctx.beginPath();
-  ctx.arc(marsX, marsY, 10, 0, Math.PI * 2);
-  ctx.fillStyle = "#c45a3a";
-  ctx.fill();
-  ctx.fillStyle = "#f4a83a";
-  ctx.fillText("MARS", marsX - 14, marsY + 22);
-
-  // Ellipse de transfert (Hohmann stylisée)
-  ctx.beginPath();
-  ctx.ellipse((cx + marsX) / 2, cy - 8, (marsX - cx) / 2, scale * 0.55, -0.15, 0, Math.PI * 2);
-  ctx.strokeStyle = "#f4a83a";
-  ctx.setLineDash([4, 6]);
+  ctx.ellipse(transferCx, transferCy, transferRx, transferRy, -0.12, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(255, 179, 64, 0.55)";
+  ctx.setLineDash([6, 8]);
+  ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.setLineDash([]);
+  ctx.restore();
 
-  // Position vaisseau sur l'ellipse
-  const phase = navState.transferPhase;
-  const shipX = cx + Math.cos(phase) * ((marsX - cx) / 2) * 0.9 + (marsX - cx) / 2;
-  const shipY = cy - 8 + Math.sin(phase) * scale * 0.45;
+  // Terre
+  const earthGlow = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, 22);
+  earthGlow.addColorStop(0, "#6eb8ff");
+  earthGlow.addColorStop(0.5, "#2a6ec8");
+  earthGlow.addColorStop(1, "#143060");
   ctx.beginPath();
-  ctx.moveTo(shipX, shipY - 6);
-  ctx.lineTo(shipX + 8, shipY + 4);
-  ctx.lineTo(shipX - 2, shipY + 4);
-  ctx.closePath();
-  ctx.fillStyle = "#5ec8e8";
+  ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+  ctx.fillStyle = earthGlow;
   ctx.fill();
+  ctx.strokeStyle = "rgba(126, 232, 255, 0.7)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.font = '600 9px "IBM Plex Mono", monospace';
+  ctx.fillStyle = "#7ee8ff";
+  ctx.fillText("TERRE", cx - 16, cy + 30);
+
+  // Mars
+  const marsGlow = ctx.createRadialGradient(marsX - 3, marsY - 2, 1, marsX, marsY, 18);
+  marsGlow.addColorStop(0, "#ff8060");
+  marsGlow.addColorStop(0.6, "#c43828");
+  marsGlow.addColorStop(1, "#501810");
+  ctx.beginPath();
+  ctx.arc(marsX, marsY, 11, 0, Math.PI * 2);
+  ctx.fillStyle = marsGlow;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 140, 80, 0.5)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = "#ffb380";
+  ctx.fillText("MARS", marsX - 14, marsY + 24);
+
+  const phase = navState.transferPhase;
+  const shipX = transferCx + Math.cos(phase) * transferRx * 0.92;
+  const shipY = transferCy + Math.sin(phase) * transferRy * 0.92;
+
+  orbitTrail.push({ x: shipX, y: shipY });
+  while (orbitTrail.length > ORBIT_TRAIL_MAX) orbitTrail.shift();
+
+  if (orbitTrail.length > 2) {
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (let i = 1; i < orbitTrail.length; i++) {
+      const t = i / orbitTrail.length;
+      ctx.beginPath();
+      ctx.moveTo(orbitTrail[i - 1].x, orbitTrail[i - 1].y);
+      ctx.lineTo(orbitTrail[i].x, orbitTrail[i].y);
+      ctx.strokeStyle = `rgba(61, 214, 255, ${t * 0.55})`;
+      ctx.lineWidth = 1 + t * 3;
+      ctx.shadowColor = "rgba(61, 214, 255, 0.6)";
+      ctx.shadowBlur = 6 * t;
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  const heading = Math.atan2(
+    Math.cos(phase) * transferRy,
+    -Math.sin(phase) * transferRx
+  );
+  ctx.save();
+  ctx.translate(shipX, shipY);
+  ctx.rotate(heading + Math.PI / 2);
+  ctx.shadowColor = "rgba(126, 232, 255, 0.9)";
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.moveTo(0, -9);
+  ctx.lineTo(7, 6);
+  ctx.lineTo(0, 3);
+  ctx.lineTo(-7, 6);
+  ctx.closePath();
+  ctx.fillStyle = "#7ee8ff";
+  ctx.fill();
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function tickNavigation() {
@@ -572,7 +675,7 @@ function mainLoop() {
 wireUI();
 renderSubsystems();
 renderTwinPredictions();
-addEvent("Systèmes cockpit initialisés — liaison LCARS établie", "info");
+addEvent("Systèmes cockpit initialisés — liaison HUD établie", "info");
 appendChat(
   "[CONTRÔLEUR]",
   "Bienvenue à bord de l'USS Proxima. Dialogue, navigation et survie en ligne.",
